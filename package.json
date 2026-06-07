@@ -1,0 +1,41 @@
+{
+  "name": "ace-autonomous-commerce",
+  "version": "1.0.0",
+  "description": "Self-performing, self-deploying, self-maintaining commerce engine",
+  "main": "terminal/index.js",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=18"
+  },
+  "bin": {
+    "ace": "terminal/index.js"
+  },
+  "scripts": {
+    "start": "node terminal/index.js start",
+    "stop": "node terminal/index.js stop",
+    "agent": "node agent-core/index.js",
+    "cli": "node terminal/index.js",
+    "api": "node api/server.js",
+    "platform": "npm run dev --prefix platform",
+    "dev:all": "concurrently -n api,ui,engine -c cyan,lime,orange \"npm run api\" \"npm run platform\" \"npm run start\"",
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
+    "dev": "nodemon --exec node terminal/index.js start",
+    "lint": "node --check agent-core/index.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.45.0",
+    "axios": "^1.6.0",
+    "commander": "^11.1.0",
+    "cors": "^2.8.6",
+    "express": "^4.22.2",
+    "pm2": "^5.3.0",
+    "stripe": "^14.9.0",
+    "vercel": "^37.0.0"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2",
+    "jest": "^29.7.0",
+    "nodemon": "^3.0.2"
+  }
+}

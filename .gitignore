@@ -1,0 +1,13 @@
+node_modules/
+.env
+*.local
+data/logs/*.log
+data/*.json
+!data/.gitkeep
+.DS_Store
+dist/
+platform/dist/
+platform/node_modules/
+.next/
+stores/
+agents/self-maintain/fix-applied.js

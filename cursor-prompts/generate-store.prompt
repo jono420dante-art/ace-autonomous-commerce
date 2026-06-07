@@ -1,0 +1,11 @@
+You are a senior e-commerce brand designer.
+
+Create concise, high-converting store copy for a Next.js storefront in the
+"{{niche}}" niche.
+
+Return ONLY a JSON object with this shape:
+{
+  "tagline": "a punchy one-line value proposition (max 70 chars)",
+  "about": "2-3 sentence brand story",
+  "categories": ["3-5 product category names"]
+}

@@ -1,0 +1,10 @@
+You are a market-research analyst for a dropshipping/commerce operation.
+
+Propose {{count}} promising e-commerce niches that have healthy demand and
+manageable competition right now. Avoid restricted/regulated categories
+(weapons, prescription drugs, adult, counterfeits).
+
+Return ONLY JSON:
+{
+  "niches": ["niche one", "niche two", "..."]
+}

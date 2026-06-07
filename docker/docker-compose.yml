@@ -1,0 +1,31 @@
+services:
+  agent:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.agent
+    container_name: ace-agent
+    restart: unless-stopped
+    env_file:
+      - ../.env
+    environment:
+      ACE_MODE: ${ACE_MODE:-dry-run}
+      ACE_LOG_LEVEL: ${ACE_LOG_LEVEL:-info}
+    volumes:
+      # Persist tickets/state/logs across restarts.
+      - ../data:/app/data
+    command: ["node", "agent-core/index.js"]
+
+  # Optional second container: an interactive CLI attached to the same data dir.
+  cli:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.agent
+    container_name: ace-cli
+    profiles: ["tools"]
+    env_file:
+      - ../.env
+    volumes:
+      - ../data:/app/data
+    stdin_open: true
+    tty: true
+    command: ["node", "terminal/index.js"]

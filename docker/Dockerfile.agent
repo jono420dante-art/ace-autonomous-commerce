@@ -1,0 +1,16 @@
+# ACE agent container (zero-dependency Node runtime).
+FROM node:20-alpine
+
+WORKDIR /app
+
+# Only package.json is needed; the project has no external dependencies.
+COPY package.json ./
+RUN npm install --omit=dev || true
+
+COPY . .
+
+ENV ACE_MODE=dry-run \
+    ACE_LOG_LEVEL=info
+
+# Run the autonomous agent loop (daemon).
+CMD ["node", "agent-core/index.js"]
