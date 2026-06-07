@@ -30,7 +30,7 @@ npm test
 npm run dev:all               # API + dashboard + agent loop
 ```
 
-**Platform dashboard:** http://localhost:5173 — cyberpunk command center with nav for Dashboard, Agents, Arbitrage, Integrations (Shopify/Etsy/Whop), Agent Builder, Prompt Inject, Clients, and Engine control.
+**Platform dashboard:** http://localhost:5173 — cyberpunk command center with live CoinGecko feed (SSE), portfolio hub (sync/merge all channels), task queue (auto-generated from hot arb signals), universal arbitrage scanner, tools registry, and full nav.
 
 ```bash
 npm run api       # REST bridge on :3847

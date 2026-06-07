@@ -2,9 +2,12 @@ import { NavLink, Outlet } from "react-router-dom";
 
 const links = [
   { to: "/", label: "Dashboard", icon: "◈" },
-  { to: "/agents", label: "Agents", icon: "◎" },
+  { to: "/portfolio", label: "Portfolio", icon: "◆" },
+  { to: "/tasks", label: "Tasks", icon: "☰" },
   { to: "/arbitrage", label: "Arbitrage", icon: "▤" },
   { to: "/integrations", label: "Integrations", icon: "⬡" },
+  { to: "/tools", label: "Tools", icon: "⊕" },
+  { to: "/agents", label: "Agents", icon: "◎" },
   { to: "/builder", label: "Agent Builder", icon: "⚙" },
   { to: "/prompts", label: "Prompt Inject", icon: "⌘" },
   { to: "/clients", label: "Clients", icon: "◉" },

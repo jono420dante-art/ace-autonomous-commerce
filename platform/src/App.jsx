@@ -1,6 +1,9 @@
 import { Routes, Route } from "react-router-dom";
 import Layout from "./components/Layout";
 import Dashboard from "./pages/Dashboard";
+import Portfolio from "./pages/Portfolio";
+import Tasks from "./pages/Tasks";
+import Tools from "./pages/Tools";
 import Agents from "./pages/Agents";
 import Arbitrage from "./pages/Arbitrage";
 import Integrations from "./pages/Integrations";
@@ -14,6 +17,9 @@ export default function App() {
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<Dashboard />} />
+        <Route path="portfolio" element={<Portfolio />} />
+        <Route path="tasks" element={<Tasks />} />
+        <Route path="tools" element={<Tools />} />
         <Route path="agents" element={<Agents />} />
         <Route path="arbitrage" element={<Arbitrage />} />
         <Route path="integrations" element={<Integrations />} />

@@ -2,10 +2,10 @@ import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 
 const PROVIDERS = [
-  { id: "shopify", name: "Shopify", fields: ["SHOPIFY_STORE", "SHOPIFY_ACCESS_TOKEN"] },
+  { id: "shopify", name: "Shopify", fields: ["SHOPIFY_STORE_URL", "SHOPIFY_ACCESS_TOKEN"] },
   { id: "etsy", name: "Etsy", fields: ["ETSY_API_KEY", "ETSY_SHOP_ID"] },
   { id: "whop", name: "Whop.com", fields: ["WHOP_API_KEY", "WHOP_COMPANY_ID"] },
-  { id: "arbitrage", name: "Arbitrage Gateway", fields: ["BINANCE_KEY", "COINBASE_KEY"] },
+  { id: "arbitrage", name: "Arbitrage Gateway", fields: ["CRYPTO_ARB_AUTO_EXECUTE"] },
 ];
 
 export default function Integrations() {
@@ -27,11 +27,27 @@ export default function Integrations() {
     }
   };
 
+  const syncOne = async (id) => {
+    setMsg(`Syncing ${id}…`);
+    const r = await api.syncProvider(id);
+    setMsg(r.message || `${id} synced`);
+    api.integrations().then(setIntegrations);
+  };
+
+  const syncAll = async () => {
+    setMsg("Full sync + merge…");
+    const r = await api.syncAll();
+    setMsg(`Merged ${r.channels?.length} channels into portfolio`);
+  };
+
   return (
     <>
-      <h1 className="page-title">MARKETPLACE GATEWAY</h1>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
+        <h1 className="page-title" style={{ margin: 0 }}>MARKETPLACE GATEWAY</h1>
+        <button className="btn primary" onClick={syncAll}>Sync All + Merge Portfolio</button>
+      </div>
       <p style={{ color: "var(--muted)", fontSize: "0.85rem", marginBottom: "1.25rem" }}>
-        Connect Shopify, Etsy, Whop, and arbitrage exchanges. Dry-run simulates until live keys are set.
+        Connect Shopify, Etsy, Whop, and arbitrage. Live keys in .env + ACE_MODE=live for real data.
       </p>
       {msg && <p style={{ color: "var(--cyan)", fontFamily: "var(--font-mono)", fontSize: "0.75rem", marginBottom: "1rem" }}>{msg}</p>}
       <div className="grid grid-2">
@@ -57,9 +73,10 @@ export default function Integrations() {
                   }
                 />
               ))}
-              <button className="btn primary" style={{ marginTop: "0.5rem" }} onClick={() => connect(p.id)}>
-                Connect
-              </button>
+              <div style={{ display: "flex", gap: "0.5rem", marginTop: "0.5rem" }}>
+                <button className="btn primary" onClick={() => connect(p.id)}>Connect</button>
+                <button className="btn" onClick={() => syncOne(p.id)}>Sync</button>
+              </div>
             </div>
           );
         })}

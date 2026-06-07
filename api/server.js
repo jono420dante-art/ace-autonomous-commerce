@@ -6,6 +6,11 @@ import { fileURLToPath } from "node:url";
 import { createSystem, agentLoop } from "../agent-core/index.js";
 import { processTicket } from "../agent-core/ticket-system.js";
 import * as gateway from "../integrations/marketplace-gateway.js";
+import { getPortfolio, syncAndMerge } from "../integrations/portfolio-hub.js";
+import { snapshot as feedSnapshot } from "../integrations/live-feed.js";
+import { scanAll } from "../integrations/universal-arbitrage.js";
+import { listTools, runTool } from "../integrations/tools-registry.js";
+import * as tasks from "../integrations/task-queue.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, "..");
@@ -213,41 +218,111 @@ app.post("/api/integrations/:provider/sync", async (req, res) => {
     DATA("logs/agent-actions.log"),
     `${new Date().toISOString()} [INFO] (gateway) Synced ${req.params.provider}\n`,
   );
+  await syncAndMerge().catch(() => {});
   res.json(result);
+});
+
+app.post("/api/sync-all", async (_req, res) => {
+  const portfolio = await syncAndMerge();
+  await appendFile(
+    DATA("logs/agent-actions.log"),
+    `${new Date().toISOString()} [INFO] (gateway) Full portfolio sync+merge\n`,
+  );
+  res.json({ ok: true, summary: portfolio.summary, channels: Object.keys(portfolio.channels) });
+});
+
+/* ── Portfolio hub ─────────────────────────────────────────────────────── */
+
+app.get("/api/portfolio", async (_req, res) => {
+  res.json(await getPortfolio());
+});
+
+/* ── Live feed (SSE + snapshot) ────────────────────────────────────────── */
+
+app.get("/api/feed", async (_req, res) => {
+  res.json(await feedSnapshot());
+});
+
+app.get("/api/feed/stream", async (req, res) => {
+  res.setHeader("Content-Type", "text/event-stream");
+  res.setHeader("Cache-Control", "no-cache");
+  res.setHeader("Connection", "keep-alive");
+  res.flushHeaders?.();
+
+  const push = async () => {
+    try {
+      const data = await feedSnapshot();
+      res.write(`data: ${JSON.stringify(data)}\n\n`);
+    } catch {
+      res.write(`data: ${JSON.stringify({ error: "feed error", at: new Date().toISOString() })}\n\n`);
+    }
+  };
+
+  await push();
+  const iv = setInterval(push, Number(process.env.ACE_FEED_MS) || 8000);
+  req.on("close", () => clearInterval(iv));
+});
+
+/* ── Tasks & tools ─────────────────────────────────────────────────────── */
+
+app.get("/api/tasks", async (_req, res) => {
+  res.json({ tasks: await tasks.listTasks() });
+});
+
+app.post("/api/tasks", async (req, res) => {
+  const task = await tasks.createTask(req.body);
+  res.json(task);
+});
+
+app.post("/api/tasks/generate", async (_req, res) => {
+  res.json(await tasks.generateTasksFromSignals());
+});
+
+app.post("/api/tasks/:id/run", async (req, res) => {
+  res.json(await tasks.runTask(req.params.id));
+});
+
+app.get("/api/tools", (_req, res) => {
+  res.json({ tools: listTools() });
+});
+
+app.post("/api/tools/:id/run", async (req, res) => {
+  await agentLoop.boot();
+  res.json(await runTool(req.params.id, req.body));
+});
+
+app.post("/api/deploy", async (req, res) => {
+  await agentLoop.boot();
+  const { name, niche } = req.body;
+  const ticket = processTicket("create", {
+    kind: "store:deploy",
+    action: "store-deployment",
+    priority: "high",
+    payload: { name, niche, ...req.body },
+  });
+  const task = await tasks.createTask({
+    title: `Deploy: ${name || niche}`,
+    type: "store:deploy",
+    toolId: "deploy-store",
+    payload: req.body,
+    priority: "high",
+  });
+  res.json({ ok: true, ticket, task });
 });
 
 /* ── Arbitrage snapshot ────────────────────────────────────────────────── */
 
 app.get("/api/arbitrage", async (_req, res) => {
-  const { findCryptoArbitrage } = await import("../agents/product-research/crypto-arbitrage.js");
-  const arb = await findCryptoArbitrage();
-  const products = await readJson(DATA("products.json"), {});
-  const opportunities = [
-    {
-      id: "btc-cross",
-      pair: `${arb.coin}/USD`,
-      buy: arb.buyExchange,
-      sell: arb.sellExchange,
-      buyExchange: arb.buyExchange,
-      sellExchange: arb.sellExchange,
-      roi: arb.ROI,
-      profit: arb.profit,
-    },
-    ...(products.priceGaps || []).slice(0, 5).map((g, i) => ({
-      id: `gap-${i}`,
-      pair: g.name || g.product || "SKU",
-      buy: g.source || "walmart",
-      sell: g.target || "amazon",
-      roi: g.roi || g.ROI || 0,
-    })),
-  ];
+  const scan = await scanAll({ minRoi: 0.3 });
   res.json({
     mode: process.env.ACE_MODE === "live" ? "live" : "dry-run",
-    arb,
-    opportunities,
-    cryptoOpportunities: products.cryptoArb ?? arb,
-    priceGaps: products.priceGaps ?? [],
+    ...scan,
+    opportunities: scan.opportunities,
   });
+});
+
+app.get("/api/arbitrage/scan", async (req, res) => {
+  res.json(await scanAll({ minRoi: Number(req.query.minRoi) || 0.5 }));
 });
 
 app.post("/api/arbitrage/execute", async (req, res) => {
@@ -277,6 +352,18 @@ app.post("/api/arbitrage/execute", async (req, res) => {
 });
 
 const PORT = Number(process.env.ACE_API_PORT) || 3847;
+
+async function bootServices() {
+  await agentLoop.boot();
+  await syncAndMerge().catch(() => {});
+  const iv = setInterval(() => {
+    syncAndMerge().catch(() => {});
+    tasks.generateTasksFromSignals().catch(() => {});
+  }, Number(process.env.ACE_PORTFOLIO_SYNC_MS) || 120_000);
+  iv.unref?.();
+}
+
 app.listen(PORT, () => {
   console.log(`ACE API → http://localhost:${PORT}`);
+  void bootServices();
 });
